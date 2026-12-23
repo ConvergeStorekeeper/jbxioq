@@ -1,0 +1,1 @@
+Independent desktop watchlist for Taiwan stocks on Windows and macOS, with price alerts and optional MCP. 桌面角落的台股自選小窗

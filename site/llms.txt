@@ -1,0 +1,31 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+# SmallStocks TW
+
+> 台股，縮小著看。免費開源的台股桌面自選與事件提醒小工具。
+
+## 功能
+
+- 獨立常駐 Tauri 2 桌面程式；不需 LLM、帳號或 API Key。
+- small 彩色／灰階、終端機與文字文件外觀。
+- 純數字、同列高的單行走勢、約 30 px 極簡棋子細條與獨立 hover 明細。
+- 自訂成交價／漲跌幅跨越規則與 N 分鐘內急漲急跌提醒，支援一次／每日一次及記錄／細條／卡片通知。
+- 美股（預覽）：輸入代號或常用中文名（例如 輝達）即可加入，也能加入費城半導體、那斯達克、標普 500、道瓊工業四個指數；休市時顯示盤前盤後價（只供參考，不觸發提醒）與近日收盤走勢。報價來自 Yahoo Finance 公開介面（非官方），排在台股後面。
+- 自選、提醒與設定可匯出成備份檔，換電腦時匯入。
+- 一次加入多檔：貼上名稱或代號（可附一行一條提醒），逐一查詢確認後加入；可複製說明請聊天 AI 整理清單。
+- 休市收盤摘要、每日歷史、來源可提供的當天分鐘線。
+- 選配本機 MCP，讓 agent 查詢、管理自選與提醒；監看仍由本體執行。
+
+## 狀態與限制
+
+預覽版 0.1.17 提供 Windows x64 與 Mac（Intel／Apple Silicon 通用 DMG，已簽章並經 Apple 公證）；公開下載請以 GitHub 版本區為準。Mac 版只在一台 Intel Mac 上以真實行情短時間驗證，Apple Silicon 與長時間使用未實機驗證。
+資料由使用者電腦直接取得；不由開發者轉送行情。來源可能延遲，程式不是逐筆行情或下單工具。行情授權不包含在程式的 Apache-2.0 授權內。
+網站展示合成示範行情，不提供即時報價。
+不套任何券商，也不需要券商帳號。目前沒有手機版；美股為預覽功能；網站有匿名投票（只存各選項的票數，不記是誰投的），可表達想要哪個方向。
+
+## 連結
+
+- 原始碼：https://github.com/Zaious/smallstocks-tw
+- 使用說明：https://github.com/Zaious/smallstocks-tw/blob/main/docs/USAGE.zh-TW.md
+- 版本區：https://github.com/Zaious/smallstocks-tw/releases
+- 作者：Zaious，編年史記工作室 ChronicleCore Studio
+- 同系列：Basesmall、SmalLoL

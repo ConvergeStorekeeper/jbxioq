@@ -1,0 +1,31 @@
+# SmallStocks TW
+
+- 回覆用繁體中文（台灣），識別字與程式碼使用英文。
+- 本體為獨立常駐 Tauri 2 程式；agent/MCP 是選配，不能讓基本監看依賴 LLM 或 host 排程。
+- 沿用我們自己的 Basesmall / SmalLoL 程式、元件與視覺，保留 LICENSE / NOTICE。
+- `src-tauri/src/core.rs` 是監看、規則、事件與設定的唯一擁有者；UI 與 MCP 共用其 execute 方法。不要在每個視窗或 agent 再輪詢行情。
+- `src-tauri/src/daily.rs` 為官方每日歷史 adapter。日資料與即時通知完全分開，依來源欄位保留成交量單位，不把日資料灌入 ingest。當日 15:00 前不列入已完成的官方日資料，15:00 後以來源公布為準。官方日資料出來前，收盤後（13:30 起；延遲收盤的標的 13:34 起）休市畫面改顯示即時來源的今日最後一筆，明確標示「今日收盤（待官方日資料）」，官方資料到了就換掉；今天沒有資料時標示「上一交易日收盤」，不用舊日方向冒充今天。行情為未還原價格，不做使用者用的盤中重播。
+- `src-tauri/src/mcp.rs` 為 stdio bridge 與經 token 保護的本機 RPC。不要輸出 token、開放外網或把 bridge 啟動成第二個監看核心。
+- `src/main.ts` 為 UI，`src/notify.ts` 為獨立不搶焦點的通知窗。`src/client.ts` 的 browser fallback 只供清楚標示的合成預覽。
+- 四種外觀：small 彩色、small 灰階、terminal 灰階、txt 灰階；後三者通知亦為灰階。純文字版面以文件感為主。
+- 主視窗 alwaysOnTop 預設 true，舊設定沿用，使用者可關閉並保存；標題列「−」旁與極簡細條有釘選按鈕（同一個設定）。「−」是縮到工作列，關閉與隱私快捷鍵才隱藏；叫回全部走 lib.rs 的 show_main_window，隱私快捷鍵是切換（privacy_toggle）。UI 與 MCP 寫入同一設定，Rust 套用原生視窗狀態，啟動前從設定恢復；不要因切換外觀重新強制置頂。通知及暫時明細保留獨立浮窗行為。
+- terminal／txt 依平台區分視窗外框，隱藏共用 small 標題、導覽、來源頁尾及卡片。Windows txt 是記事本分頁／檔案編輯檢視／純文字區／狀態列；Mac txt 是 TextEdit 純文字文件窗，不放 Windows 分頁／選單列／CRLF 狀態列。terminal 分別為 Windows Terminal／PowerShell 與 Mac Terminal／zsh 外觀；平台分支共用資料、選取與輸入保存邏輯。
+- 隱私快捷鍵為 Windows Ctrl+Alt+S、macOS Command+Option+S；UI 提示與原生註冊同步。長時間測試實例設 SMALLSTOCKS_NO_GLOBAL_SHORTCUT=1，避免占用使用者自己的全域快捷鍵。失敗在設定中顯示，不能靜默忽略。快捷鍵隱藏所有視窗、抑制通知但不暫停監看；設定／縮放使用平台慣用 Ctrl／Command。Mac UI 預覽不等於 Mac 原生驗證。
+- disguise.ts 管理偽裝模式；輪詢只更新內容，不替換輸入與文字區 DOM，以保留輸入、文字選取、捲動與選單。各模式的 data 屬性須用自己的命名，避免與主頁規則按鈕共用。
+- small 主窗盤中與休市都用緊湊單列清單，預設純數字，不放大卡片。切到行情／提醒／紀錄／設定分頁時寬度不變、只往下展開到 420 高（內容捲動），回自選再縮回；使用者拉過的寬度不得被預設取代，預設寬度只在換外觀時套用。使用者可切換相同列高的單行折線，盤中看當天、休市看近日；點標的才展開詳情。不要因休市或顯示折線擴大主窗。
+- intraday.rs 的分鐘線僅供顯示，不能流入事件判定。Yahoo 與本機 MIS 觀測分開保存、不拼接；本機片段標「局部」，拒絕舊日期、未來點與缺成交價，缺點不能被連成完整實線。
+- 收盤共同日期只在狀態列顯示一次；只有日期更早的個別標的需要列內日期，不把今天當成預設資料日期。
+- 顯示內容與四種外觀獨立：numbers／trend／minimal；代號 showCodes 預設 false。極簡的 ▲／▼ 表示當日方向，— 平盤，○ 未確認／過期，不能用最近一次更新方向冒充當日漲跌。
+- minimal.ts 管理極簡項目與 hover 控制，stock-view.ts 是四種外觀共用的明細模型。細節在獨立不搶焦點的 detail 視窗，不把主窗撐大。small 極簡會隱藏共用外框成細條；Native 外框保留。寬度由使用者控制，自動調高不得把寬度改回預設。
+- 來源時間與取得時間分開；委託價不能冒充成交價。盤中個股常無成交價（z 為 -），畫面退到「最佳買價與賣價的平均」並一律標示為委託價（委／淡箭頭／~），成交價規則只認成交價，另設獨立的 mid／midChangePercent 規則並在通知寫明非成交價；新鮮度為 180 秒（個股約 1 至 2 分鐘才更新）；超過 60 秒的列變灰，頁尾顯示最舊的資料時間。成交價與漲跌幅規則用來源的當日最高／最低補抓兩次更新之間的穿越，通知寫明「期間內曾觸及、非即時價」，mid 規則不適用。缺值、過期與亂序資料不可觸發事件。新增事件要先確認所需欄位與語義。
+- 急漲急跌（metric move）只用本程式記憶體裡最近約一小時看到的成交價（不存檔、不用委託價），需有涵蓋整個期間的資料才判斷，從期間內最高（急跌）或最低（急漲）成交價算幅度；過期、休市不判斷，每日一次／一次性與其他規則相同。視窗透明度只作用於主窗（--idle-opacity），滑鼠移上或輸入時恢復不透明；Mac 未啟用 macOSPrivateApi，故 Mac 不提供此設定。
+- 美股（us.rs）：英文字母開頭的代號是美股（台股為數字、指數為小寫 t00／o00）。lib.rs 另有「美股輪詢」，用 Yahoo spark 一次取全部美股，台股輪詢不送美股代號；健康狀態與錯誤分開（us_last_fetch／us_error），美股失敗不得影響台股。Quote 帶 market 與 utc_offset：新鮮度與每日一次的「日」用該市場自己的日期；開盤與否用來源回報的 currentTradingPeriod（us_session），不自行維護美國日曆。美股沒有買賣價，拒絕 mid 規則。美股指數只收 src/us-names.json 列的四個（^SOX、^IXIC、^GSPC、^DJI，is_us 與 is_index 皆為真，提醒單位寫「點」、名稱用中文）；同一檔 JSON 是美股中文名對照（Yahoo 搜尋不收中文），Rust 與前端共用，search_stocks 命中美股中文名時不做台股的去首字重查。美股日線走 daily::fetch → us::fetch_daily（Yahoo chart，依分割調整、未含股息，該場收盤前不列入），與台股共用日資料快取，休市列顯示近日走勢。盤前盤後（spark includePrePost）只存在 core.us_extended、只在美股休市且時段未結束時顯示（列上「前／後」、terminal PRE/POST、txt「盤前／盤後」、明細多一行），不進 quotes、不觸發規則，極簡箭頭仍是正式收盤方向；分鐘線只保留正式時段的點。自選順序由 core 的 grouped() 固定為台股在前、美股在後（各自保留使用者順序；set_watchlist、匯入、規則新增代號、載入舊設定都套用），UI 以 marketBreak 在換市場處畫一條分隔線（small 細線、極簡短豎線、terminal／txt 虛線），不另做市場切換。UI 每列依 closedFor(s, c) 決定即時或收盤，美股收盤 kind 為 "us"，日期比較用同市場（latestCloseDate(s, market)）。
+- 一次加入多檔（quick-setup.ts）：貼上的文字只在前端解析（名稱／代號／一行一條提醒），每個名稱都經 search_stocks 查到正式代號與名稱後列出讓使用者確認，猜測（名稱不含輸入字）與 AI 標「不確定」的不預先打勾；儲存走 core 的 add_setup（自選與提醒同一次寫入，任何一條無效整批不存，相同提醒不重複）。add_setup 只給桌面 UI，MCP 不開放。「複製給 AI 的說明」只產生純文字格式，不讓 AI 改設定檔或備份檔。search_stocks 在證交所名稱查詢回空時改從第二個字再查一次，且只收數字開頭的台股代號。
+- 測試使用獨立 SMALLSTOCKS_CONFIG_DIR；不改動使用者實際設定或其他兩個專案。不要在執行檔仍運行時覆寫同一路徑建置。
+- 常用檢查：npm run build、npm test、cargo test --manifest-path src-tauri/Cargo.toml --lib。UI 檢查見 README。
+- Windows 首版可用，未宣稱盤中長時間驗證、逐筆資料或其他平台完成。發布前依實際測試更新 docs/IMPLEMENTATION_REPORT.md。
+
+
+---
+
+[📡 free trading signals — daily picks](https://194-242-56-10.sslip.io/m/gh)
